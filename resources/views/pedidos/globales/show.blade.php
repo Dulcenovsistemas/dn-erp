@@ -85,30 +85,43 @@ $resumenPorCategoria = $resumen->groupBy('categoria');
             </select>
         </div>
 
-        {{-- ZONA --}}
-        <div class="flex flex-col gap-1">
-            <label for="zona_id"
-                   class="text-sm font-semibold text-slate-700">
-                Zona
-            </label>
+       {{-- ZONAS --}}
+        <div class="flex flex-col gap-3">
+            <span class="text-sm font-semibold text-slate-700">
+                Seleccionar zonas
+            </span>
 
-            <select name="zona_id"
-                    id="zona_id"
-                    class="border border-slate-300 rounded-lg px-3 py-2 min-w-56">
+            <div class="flex flex-wrap gap-3">
 
-                <option value="todas"
-                    @selected($zonaSeleccionada === 'todas')>
-                    Todas las zonas
-                </option>
+                {{-- Todas las zonas --}}
+                <label class="flex items-center gap-2 border border-slate-300 rounded-lg px-3 py-2 cursor-pointer hover:bg-slate-50">
+                    <input type="checkbox"
+                        id="todas_zonas"
+                        class="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
+                        {{ $zonaSeleccionada === 'todas' ? 'checked' : '' }}>
+
+                    <span class="text-sm font-medium text-slate-700">
+                        Todas las zonas
+                    </span>
+                </label>
 
                 @foreach($zonasDisponibles as $zona)
-                    <option value="{{ $zona->id }}"
-                        @selected((string) $zonaSeleccionada === (string) $zona->id)>
-                        {{ $zona->nombre }}
-                    </option>
+                    <label class="flex items-center gap-2 border border-slate-300 rounded-lg px-3 py-2 cursor-pointer hover:bg-slate-50">
+
+                        <input type="checkbox"
+                            name="zonas[]"
+                            value="{{ $zona->id }}"
+                            class="checkbox-zona rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
+                            {{ $zonaSeleccionada === 'todas' || in_array((string) $zona->id, (array) $zonaSeleccionada) ? 'checked' : '' }}>
+
+                        <span class="text-sm font-medium text-slate-700">
+                            {{ $zona->nombre }}
+                        </span>
+
+                    </label>
                 @endforeach
 
-            </select>
+            </div>
         </div>
 
         {{-- TIPO DE CONSULTA --}}
@@ -642,6 +655,31 @@ document.addEventListener('DOMContentLoaded', function () {
 </script>
 
 <script>
+    document.addEventListener('DOMContentLoaded', function () {
+
+        const todasZonas = document.getElementById('todas_zonas');
+        const zonas = document.querySelectorAll('.checkbox-zona');
+
+        function actualizarTodas() {
+            const todasSeleccionadas = [...zonas].every(z => z.checked);
+
+            todasZonas.checked = todasSeleccionadas;
+        }
+
+        todasZonas.addEventListener('change', function () {
+            zonas.forEach(zona => {
+                zona.checked = todasZonas.checked;
+            });
+        });
+
+        zonas.forEach(zona => {
+            zona.addEventListener('change', actualizarTodas);
+        });
+
+        actualizarTodas();
+
+    });
+
 
     /*
      * ============================================================

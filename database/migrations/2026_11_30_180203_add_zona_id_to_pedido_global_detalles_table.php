@@ -1,0 +1,31 @@
+<?php
+
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Schema;
+
+return new class extends Migration
+{
+    /**
+     * Run the migrations.
+     */
+    
+    public function up(): void
+    {
+        Schema::table('pedido_global_detalles', function (Blueprint $table) {
+            $table->foreignId('zona_id')
+                ->nullable()
+                ->after('pedido_global_id')
+                ->constrained('zonas')
+                ->nullOnDelete();
+        });
+    }
+
+    public function down(): void
+    {
+        Schema::table('pedido_global_detalles', function (Blueprint $table) {
+            $table->dropConstrainedForeignId('zona_id');
+        });
+}
+
+};

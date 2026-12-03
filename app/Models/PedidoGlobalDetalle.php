@@ -11,10 +11,16 @@ class PedidoGlobalDetalle extends Model
 
     protected $fillable = [
         'pedido_global_id',
+        'zona_id',
         'producto_id',
         'producto_variante_id',
         'cantidad',
     ];
+
+    public function zona(): BelongsTo
+    {
+        return $this->belongsTo(Zona::class);
+    }
 
     public function pedidoGlobal(): BelongsTo
     {

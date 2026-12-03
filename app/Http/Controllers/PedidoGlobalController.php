@@ -36,54 +36,69 @@ class PedidoGlobalController extends Controller
      * GENERAR PEDIDO GLOBAL
      * ============================================================
      */
+    
     public function generar(Request $request)
-{
-    $request->validate([
-        'fecha_inicio' => 'required|date',
-        'fecha_fin' => 'required|date|after_or_equal:fecha_inicio',
-    ]);
-
-    DB::transaction(function () use ($request) {
-
-        $pedidoGlobal = PedidoGlobal::create([
-            'fecha_inicio' => $request->fecha_inicio,
-            'fecha_fin' => $request->fecha_fin,
-            'estatus' => 'abierto',
+    {
+        $request->validate([
+            'fecha_inicio' => 'required|date',
+            'fecha_fin' => 'required|date|after_or_equal:fecha_inicio',
         ]);
 
-        $detalles = PedidoDetalle::whereBetween('fecha', [
-            $request->fecha_inicio,
-            $request->fecha_fin
-        ])
-        ->select(
-            'producto_id',
-            'producto_variante_id',
-            DB::raw('SUM(cantidad) as cantidad')
-        )
-        ->groupBy(
-            'producto_id',
-            'producto_variante_id'
-        )
-        ->get();
+        DB::transaction(function () use ($request) {
 
-        foreach ($detalles as $detalle) {
-
-            PedidoGlobalDetalle::create([
-                'pedido_global_id' => $pedidoGlobal->id,
-                'producto_id' => $detalle->producto_id,
-                'producto_variante_id' => $detalle->producto_variante_id,
-                'cantidad' => $detalle->cantidad,
+            $pedidoGlobal = PedidoGlobal::create([
+                'fecha_inicio' => $request->fecha_inicio,
+                'fecha_fin' => $request->fecha_fin,
+                'estatus' => 'abierto',
             ]);
-        }
-    });
 
-    return redirect()
-    ->route('admin.pedidos.globales.index')
-    ->with(
-        'success',
-        'Pedido global generado correctamente.'
-    );
-}
+            // Obtener únicamente los pedidos enviados
+            // y conservar la zona de cada uno.
+            $detalles = DB::table('pedido_detalles')
+                ->join(
+                    'pedidos',
+                    'pedido_detalles.pedido_id',
+                    '=',
+                    'pedidos.id'
+                )
+                ->where('pedidos.estatus', 'enviado')
+                ->whereBetween('pedido_detalles.fecha', [
+                    $request->fecha_inicio,
+                    $request->fecha_fin,
+                ])
+                ->select(
+                    'pedidos.zona_id',
+                    'pedido_detalles.producto_id',
+                    'pedido_detalles.producto_variante_id',
+                    DB::raw('SUM(pedido_detalles.cantidad) as cantidad')
+                )
+                ->groupBy(
+                    'pedidos.zona_id',
+                    'pedido_detalles.producto_id',
+                    'pedido_detalles.producto_variante_id'
+                )
+                ->get();
+
+            // Guardar los totales separados por zona.
+            foreach ($detalles as $detalle) {
+
+                PedidoGlobalDetalle::create([
+                    'pedido_global_id' => $pedidoGlobal->id,
+                    'zona_id' => $detalle->zona_id,
+                    'producto_id' => $detalle->producto_id,
+                    'producto_variante_id' => $detalle->producto_variante_id,
+                    'cantidad' => $detalle->cantidad,
+                ]);
+            }
+        });
+
+        return redirect()
+            ->route('admin.pedidos.globales.index')
+            ->with(
+                'success',
+                'Pedido global generado correctamente.'
+            );
+    }
 
 
     /**
@@ -113,11 +128,23 @@ class PedidoGlobalController extends Controller
         // Semanas disponibles
         $semanasDisponibles = PedidoGlobal::orderByDesc('fecha_inicio')->get();
 
-        // Zonas disponibles para el filtro
+       // Zonas disponibles para el filtro
         $zonasDisponibles = \App\Models\Zona::orderBy('nombre')->get();
 
-        // Filtro de zona: todas por defecto
-        $zonaSeleccionada = $request->query('zona_id', 'todas');
+        // IDs de todas las zonas disponibles
+        $todasLasZonas = $zonasDisponibles
+            ->pluck('id')
+            ->map(fn($id) => (string) $id)
+            ->toArray();
+
+        // Zonas seleccionadas: todas por defecto
+        $zonaSeleccionada = collect(
+            $request->query('zonas', $todasLasZonas)
+        )
+            ->map(fn($id) => (string) $id)
+            ->intersect($todasLasZonas)
+            ->values()
+            ->toArray();
 
         // Tipo de consulta: semana o día
         $tipoConsulta = $request->query('tipo_consulta', 'semana');
@@ -138,9 +165,9 @@ class PedidoGlobalController extends Controller
                 $finSemana,
             ]);
 
-        // Aplicar filtro de zona
-        if ($zonaSeleccionada !== 'todas' && $zonaSeleccionada !== '') {
-            $consulta->where('zona_id', $zonaSeleccionada);
+        // Aplicar filtro de zonas
+        if (!empty($zonaSeleccionada)) {
+            $consulta->whereIn('zona_id', $zonaSeleccionada);
         }
 
         $pedidos = $consulta->get();

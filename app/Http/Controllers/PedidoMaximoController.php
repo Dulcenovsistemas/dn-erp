@@ -65,21 +65,23 @@ class PedidoMaximoController extends Controller
     {
         $data = $request->validate([
             'zona_id' => 'required|exists:zonas,id',
-            'maximo' => 'required|integer|min:0',
+            'minimo' => 'required|integer|min:0',
+            'maximo' => 'required|integer|min:0|gte:minimo',
+        ], [
+            'maximo.gte' => 'El máximo debe ser igual o mayor que el mínimo.',
         ]);
 
         PedidoMaximo::updateOrCreate(
+            ['zona_id' => $data['zona_id']],
             [
-                'zona_id' => $data['zona_id'],
-            ],
-            [
+                'minimo' => $data['minimo'],
                 'maximo' => $data['maximo'],
             ]
         );
 
         return redirect()
             ->route('admin.pedidos.maximos.index')
-            ->with('success', 'Máximo de pedidos actualizado correctamente.');
+            ->with('success', 'Mínimo y máximo actualizados correctamente.');
     }
 
     /**

@@ -20,6 +20,7 @@ use App\Http\Controllers\PedidoController;
 use App\Http\Controllers\PedidoMaximoController;
 use App\Http\Controllers\Admin\ZonaController;
 use App\Http\Controllers\Admin\ProductoZonaController;
+use App\Http\Controllers\MetaController;
 
 
 use App\Livewire\OrdenVentaGastos;
@@ -248,6 +249,12 @@ Route::middleware(['auth', 'role:admin|pedidos|gerente'])
             [ProductoZonaController::class, 'update']
         )->name('productos-zona.update');
 
+        // ============================================================
+        // METAS
+        // ============================================================
+
+        Route::get('metas', [MetaController::class, 'index'])
+            ->name('metas.index');
 
 });
 

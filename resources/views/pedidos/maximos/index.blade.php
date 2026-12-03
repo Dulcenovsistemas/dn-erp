@@ -56,21 +56,21 @@
                         <div>
 
                             @if($maximoZona)
+                                    <p class="text-sm text-gray-500 mb-1">Rango de piezas</p>
 
-                                <span class="text-3xl font-bold text-gray-800">
-                                    {{ number_format($maximoZona->maximo) }}
-                                </span>
+                                    <span class="text-3xl font-bold text-gray-800">
+                                        {{ number_format($maximoZona->minimo) }}
+                                        –
+                                        {{ number_format($maximoZona->maximo) }}
+                                    </span>
 
-                                <span class="text-sm text-gray-500 ml-1">
-                                    piezas
-                                </span>
-
-                            @else
-
-                                <span class="text-gray-400">
-                                    Sin configurar
-                                </span>
-
+                                    <span class="text-sm text-gray-500 ml-1">
+                                        piezas
+                                    </span>
+                                @else
+                                    <span class="text-gray-400">
+                                        Sin configurar
+                                    </span>
                             @endif
 
                         </div>
@@ -82,6 +82,7 @@
                             onclick="abrirModal(
                                 {{ $zona->id }},
                                 '{{ addslashes($zona->nombre) }}',
+                                {{ $maximoZona?->minimo ?? 0 }},
                                 {{ $maximoZona?->maximo ?? 0 }}
                             )"
                             class="px-4 py-2 text-sm font-medium text-white bg-indigo-600 hover:bg-indigo-700 rounded-lg transition"
@@ -190,6 +191,23 @@
                         puede generar la zona.
                     </p>
 
+                    <label
+                        for="modalMinimoInput"
+                        class="block text-sm font-medium text-gray-700 mb-2"
+                    >
+                        Mínimo de piezas
+                    </label>
+
+                    <input
+                        type="number"
+                        name="minimo"
+                        id="modalMinimoInput"
+                        min="0"
+                        required
+                        class="w-full rounded-lg border-gray-300 focus:border-indigo-500 focus:ring-indigo-500"
+                        placeholder="Ej. 20"
+                    >
+
                 </div>
 
 
@@ -228,20 +246,18 @@
 
 <script>
 
-function abrirModal(zonaId, zonaNombre, maximo)
+function abrirModal(zonaId, zonaNombre, minimo, maximo)
 {
     document.getElementById('modalZonaId').value = zonaId;
+    document.getElementById('modalZonaNombre').textContent = zonaNombre;
 
-    document.getElementById('modalZonaNombre').textContent =
-        zonaNombre;
-
-    document.getElementById('modalMaximoInput').value =
-        maximo;
+    document.getElementById('modalMinimoInput').value = minimo;
+    document.getElementById('modalMaximoInput').value = maximo;
 
     document.getElementById('modalMaximo').classList.remove('hidden');
 
     setTimeout(() => {
-        document.getElementById('modalMaximoInput').focus();
+        document.getElementById('modalMinimoInput').focus();
     }, 100);
 }
 
