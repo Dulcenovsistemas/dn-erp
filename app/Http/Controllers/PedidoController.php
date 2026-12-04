@@ -387,49 +387,62 @@ class PedidoController extends Controller
     /**
      * Show the form for editing the specified resource.
      */
-    public function edit(Pedido $pedido)
-    {
+        public function edit(Pedido $pedido)
+        {
+            $usuario = auth()->user();
 
-        
-        $usuario = auth()->user();
+            if (
+                $usuario->hasRole('gerente') &&
+                $this->estaBloqueadoPorGlobal($pedido)
+            ) {
+                return redirect()
+                    ->route('admin.pedidos.show', $pedido)
+                    ->with('error', 'Este pedido ya no puede editarse porque su pedido global fue procesado.');
+            }
 
-        if (
-            $usuario->hasRole('gerente') &&
-            $this->estaBloqueadoPorGlobal($pedido)
-        ) {
-            return redirect()
-                ->route('admin.pedidos.show', $pedido)
-                ->with('error', 'Este pedido ya no puede editarse porque su pedido global fue procesado.');
-        }
+            $pedido->load([
+                'zona',
+                'zona.dias',
+                'detalles',
+                'detalles.producto',
+                'detalles.variante',
+            ]);
 
-        $pedido->load([
-            'zona',
-            'detalles',
-            'detalles.producto',
-            'detalles.variante',
-        ]);
+            // Obtener los productos asignados a la zona del pedido
+            $productosIds = $pedido->zona->productos()
+                ->where('productos.activo', 1)
+                ->pluck('productos.id');
 
-        $categorias = Categoria::with([
-            'productos' => function ($q) {
-                $q->where('activo', 1)
-                ->orderBy('nombre');
-            },
-            'productos.variantes'
-        ])
-        
+            // Obtener únicamente las categorías que tienen productos asignados
+            $categorias = Categoria::with([
+                'productos' => function ($q) use ($productosIds) {
+                    $q->where('activo', 1)
+                        ->whereIn('id', $productosIds)
+                        ->orderBy('nombre');
+                },
+                'productos.variantes'
+            ])
+                ->where('activo', 1)
+                ->whereHas('productos', function ($q) use ($productosIds) {
+                    $q->whereIn('productos.id', $productosIds);
+                })
+                ->orderBy('nombre')
+                ->get();
 
-        ->where('activo', 1)
-        ->orderBy('nombre')
-        ->get();
+            $zonas = Zona::orderBy('nombre')->get();
 
-        $zonas = Zona::orderBy('nombre')->get();
+            // Días disponibles para la zona del pedido
+            $dias = $pedido->zona->dias;
 
-        return view('pedidos.edit', compact(
-            'pedido',
-            'categorias',
-            'zonas'
-        ));
-    }
+            return view('pedidos.edit', compact(
+                'pedido',
+                'categorias',
+                'zonas',
+                'dias'
+            ));
+        }  
+
+
     /**
      * Update the specified resource in storage.
      */
@@ -450,7 +463,6 @@ class PedidoController extends Controller
 
 
         $request->validate([
-            'zona_id' => 'required|exists:zonas,id',
             'pedido' => 'required|array',
             'observaciones' => 'nullable|string|max:500',
         ]);
@@ -463,8 +475,7 @@ class PedidoController extends Controller
             * ==========================================
             */
 
-            $pedido->update([
-                'zona_id' => $request->zona_id,
+           $pedido->update([
                 'observaciones' => $request->observaciones,
                 'estatus' => $request->accion === 'borrador'
                     ? 'borrador'

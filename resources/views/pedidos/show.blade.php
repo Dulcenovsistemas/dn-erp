@@ -251,7 +251,8 @@
 
         <div class="pedido-scroll">
 
-            <div class="pedido-dias">
+           <div class="pedido-dias"
+            style="grid-template-columns: repeat({{ count($dias) }}, minmax(250px, 1fr));">
 
 
                 {{-- ==================================================

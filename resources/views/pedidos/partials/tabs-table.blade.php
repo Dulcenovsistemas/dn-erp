@@ -8,15 +8,7 @@
      * ============================================================
      */
 
-    $dias = [
-        'Lunes',
-        'Martes',
-        'Miércoles',
-        'Jueves',
-        'Viernes',
-        'Sábado'
-    ];
-
+    $dias = $dias->whereBetween('numero', [1, 6])->sortBy('numero');
 
     /*
      * ============================================================
@@ -104,54 +96,49 @@
     </div>
 
 
+    
     {{-- ==========================================================
-         DÍAS
+        DÍAS
     =========================================================== --}}
 
     <div class="pedido-scroll">
 
         <div class="pedido-dias" id="pedido-dias">
 
-            @foreach($dias as $i => $dia)
+            @foreach($dias->whereBetween('numero', [1, 6])->sortBy('numero') as $diaRegistro)
 
                 @php
+                    $i = $diaRegistro->numero - 1;
+                    $dia = $diaRegistro->nombre;
 
                     $fechaDia = $inicioSemana
                         ->copy()
                         ->addDays($i);
-
                 @endphp
-
 
                 <div
                     class="pedido-dia"
                     data-dia="{{ $i + 1 }}"
                 >
 
-
                     {{-- ==========================================
-                         ENCABEZADO DEL DÍA
+                        ENCABEZADO DEL DÍA
                     =========================================== --}}
 
                     <div class="pedido-dia-header">
 
                         <div class="pedido-dia-nombre">
-
                             {{ strtoupper($dia) }}
-
                         </div>
 
                         <div class="pedido-dia-fecha">
-
                             {{ $fechaDia->translatedFormat('d F') }}
-
                         </div>
 
                     </div>
 
-
                     {{-- ==========================================
-                         ZONA
+                        ZONA
                     =========================================== --}}
 
                     <div class="pedido-sucursal">
@@ -159,33 +146,25 @@
                         ZONA:
 
                         <strong class="nombre-zona-pedido">
-                            {{ $zonas->firstWhere('id', old('zona_id', $pedido->zona_id ?? null))?->nombre
-                                ?? $zonas->first()?->nombre
-                                ?? 'SIN ZONA' }}
+                            {{ $pedido->zona->nombre ?? 'SIN ZONA' }}
                         </strong>
 
                     </div>
 
                     {{-- ==========================================
-                         PRODUCTOS
+                        PRODUCTOS
                     =========================================== --}}
 
                     <div class="pedido-productos">
 
                         @include('pedidos.partials.dia', [
-
                             'dia' => $dia,
-
                             'indice' => $i,
-
                             'fechaDia' => $fechaDia,
-
                             'pedido' => $pedido ?? null
-
                         ])
 
                     </div>
-
 
                 </div>
 
@@ -194,6 +173,7 @@
         </div>
 
     </div>
+
 
 </div>
 
