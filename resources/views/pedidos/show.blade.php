@@ -19,14 +19,20 @@
         $pedido->fecha_entrega
     )->startOfWeek(Carbon::MONDAY);
 
-    $dias = [
-        'Lunes',
-        'Martes',
-        'Miércoles',
-        'Jueves',
-        'Viernes',
-        'Sábado',
-        'TOTAL SEMANAL'
+    $diasDisponibles = $pedido->zona->dias
+        ->sortBy('numero')
+        ->values();
+
+    $dias = $diasDisponibles->map(function ($dia) {
+        return [
+            'numero' => $dia->numero,
+            'nombre' => $dia->nombre,
+        ];
+    })->toArray();
+
+    $dias[] = [
+        'numero' => null,
+        'nombre' => 'TOTAL SEMANAL',
     ];
 
 
@@ -263,18 +269,11 @@
          * ============================================================
          */
 
-        $esTotalSemanal = $i === 6;
+        $esTotalSemanal = $dia['numero'] === null;
 
-
-        /*
-         * ============================================================
-         * FECHA DEL DÍA
-         * ============================================================
-         */
-
-        $fechaDia = $inicioSemana
-            ->copy()
-            ->addDays(min($i, 5));
+        $fechaDia = $esTotalSemanal
+            ? $inicioSemana->copy()
+            : $inicioSemana->copy()->addDays($dia['numero'] - 1);
 
         $fechaActual = $fechaDia->toDateString();
 
@@ -347,7 +346,7 @@
         <div class="pedido-dia-header">
 
             <div class="pedido-dia-nombre">
-            {{ $esTotalSemanal ? 'GLOBALES' : strtoupper($dia) }}
+           {{ $esTotalSemanal ? 'GLOBALES' : strtoupper($dia['nombre']) }}
             </div>
 
             <div class="pedido-dia-fecha">

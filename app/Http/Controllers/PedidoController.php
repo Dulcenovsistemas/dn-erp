@@ -202,32 +202,48 @@ class PedidoController extends Controller
     /**
      * Display the specified resource.
      */
+    
     public function show(Pedido $pedido)
     {
         $pedido->load([
             'zona',
-            'usuario',
+            'zona.dias',
             'detalles',
             'detalles.producto',
             'detalles.variante',
         ]);
 
+        // Obtener exclusivamente los productos asignados a esta zona.
+        $productosIds = $pedido->zona->productos()
+            ->where('productos.activo', 1)
+            ->pluck('productos.id');
+
+        // Obtener únicamente las categorías que tienen productos disponibles.
         $categorias = Categoria::with([
-            'productos' => function ($q) {
+            'productos' => function ($q) use ($productosIds) {
                 $q->where('activo', 1)
+                    ->whereIn('id', $productosIds)
                     ->orderBy('nombre');
             },
             'productos.variantes'
         ])
         ->where('activo', 1)
+        ->whereHas('productos', function ($q) use ($productosIds) {
+            $q->whereIn('productos.id', $productosIds);
+        })
         ->orderBy('nombre')
         ->get();
 
+        // Días habilitados para la zona.
+        $dias = $pedido->zona->dias;
+
         return view('pedidos.show', compact(
             'pedido',
-            'categorias'
+            'categorias',
+            'dias'
         ));
     }
+
 
     public function globales()
     {
