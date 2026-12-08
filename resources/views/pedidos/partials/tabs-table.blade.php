@@ -2,32 +2,29 @@
 
     use Carbon\Carbon;
 
-    /*
-     * ============================================================
-     * DÍAS DE PRODUCCIÓN
-     * ============================================================
-     */
+    if (isset($pedido) && $pedido) {
 
-    $dias = $dias->whereBetween('numero', [1, 6])->sortBy('numero');
+        // EDICIÓN: únicamente días de la sucursal del pedido.
+        $dias = $pedido->zona->dias;
 
-    /*
-     * ============================================================
-     * SEMANA
-     * ============================================================
-     *
-     * EDITAR:
-     * Utilizamos la fecha de entrega del pedido existente.
-     *
-     * CREAR:
-     * Calculamos la próxima semana de producción.
-     */
+    } else {
 
+        // CREACIÓN: todos los días para que JavaScript filtre.
+        $dias = \App\Models\Dia::whereBetween('numero', [1, 6])
+            ->orderBy('numero')
+            ->get();
+
+    }
+
+    $dias = $dias
+        ->whereBetween('numero', [1, 6])
+        ->sortBy('numero');
+
+    // Cálculo de la semana
     if (
         isset($pedido)
-        &&
-        $pedido
-        &&
-        $pedido->fecha_entrega
+        && $pedido
+        && $pedido->fecha_entrega
     ) {
 
         $inicioSemana = Carbon::parse(
@@ -37,24 +34,18 @@
     } else {
 
         $hoy = Carbon::today();
-
         $jueves = $hoy->copy();
 
         if (!$hoy->isThursday()) {
-
-            $jueves = $hoy->next(
-                Carbon::THURSDAY
-            );
-
+            $jueves = $hoy->next(Carbon::THURSDAY);
         }
 
-        $inicioSemana = $jueves
-            ->copy()
-            ->addDays(4);
+        $inicioSemana = $jueves->copy()->addDays(4);
 
     }
 
 @endphp
+
 
 
 <div class="pedido-hoja">
@@ -141,15 +132,9 @@
                         ZONA
                     =========================================== --}}
 
-                    <div class="pedido-sucursal">
+                                        
+                    
 
-                        ZONA:
-
-                        <strong class="nombre-zona-pedido">
-                            {{ $pedido->zona->nombre ?? 'SIN ZONA' }}
-                        </strong>
-
-                    </div>
 
                     {{-- ==========================================
                         PRODUCTOS

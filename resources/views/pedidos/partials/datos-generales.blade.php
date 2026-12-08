@@ -58,13 +58,40 @@
             ZONA
         ======================================================= --}}
 
-        <div>
-            <span>SUCURSAL</span>
+            
+    <div>
+        <span>SUCURSAL</span>
+
+        @if(isset($pedido) && $pedido)
 
             <strong>
                 {{ $pedido->zona->nombre ?? 'SIN SUCURSAL' }}
             </strong>
-        </div>
+
+        @else
+
+            <select name="zona_id" id="zona_id" class="pedido-select" required>
+
+                <option value="">Seleccionar sucursal</option>
+
+                @foreach($zonas as $zona)
+
+                    <option
+                        value="{{ $zona->id }}"
+                        data-dias="{{ $zona->dias->pluck('numero')->implode(',') }}"
+                        data-maximo="{{ $zona->pedidoMaximo->maximo ?? 0 }}"
+                        @selected(old('zona_id') == $zona->id)
+                    >
+                        {{ $zona->nombre }}
+                    </option>
+
+                @endforeach
+
+            </select>
+
+        @endif
+    </div>
+
 
 
     {{-- ======================================================
