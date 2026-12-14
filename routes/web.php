@@ -21,7 +21,7 @@ use App\Http\Controllers\PedidoMaximoController;
 use App\Http\Controllers\Admin\ZonaController;
 use App\Http\Controllers\Admin\ProductoZonaController;
 use App\Http\Controllers\MetaController;
-
+use App\Http\Controllers\Admin\ReporteController;
 
 use App\Livewire\OrdenVentaGastos;
 
@@ -255,6 +255,14 @@ Route::middleware(['auth', 'role:admin|pedidos|gerente'])
 
         Route::get('metas', [MetaController::class, 'index'])
             ->name('metas.index');
+
+
+        // ============================================================
+        // REPORTES Y ESTADÍSTICAS
+        // ============================================================
+
+        Route::get('reportes', [ReporteController::class, 'index'])
+            ->name('reportes.index');
 
 });
 
